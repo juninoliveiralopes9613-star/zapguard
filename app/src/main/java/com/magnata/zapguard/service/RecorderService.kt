@@ -49,10 +49,7 @@ class RecorderService : Service() {
         if (recorder != null) return
         startForegroundSafe()
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
-        try {
-            prevMode = am.mode
-            am.mode = AudioManager.MODE_IN_COMMUNICATION
-        } catch (_: Exception) {}
+        // NÃO mexer no modo de áudio: forçar MODE_IN_COMMUNICATION rouba o som pro WhatsApp.
         if (Prefs.speaker(this)) {
             try { am.isSpeakerphoneOn = true; changedSpeaker = true } catch (_: Exception) {}
         }
@@ -66,8 +63,13 @@ class RecorderService : Service() {
 
             val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder()
-            // MIC é o que mais funciona com WhatsApp; os dois lados dependem do viva-voz
-            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            // VOICE_RECOGNITION = mic cru, sem cancelamento de eco: pega melhor o viva-voz.
+            // Se o aparelho recusar, cai pro MIC comum.
+            try {
+                rec.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            } catch (e: Exception) {
+                rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            }
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             rec.setAudioEncodingBitRate(128000)
