@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.magnata.zapguard.BuildConfig
 import com.magnata.zapguard.databinding.FragmentConfigBinding
 import com.magnata.zapguard.util.Prefs
 
@@ -37,7 +38,8 @@ class ConfigFragment : Fragment() {
         b.btnPerms.setOnClickListener {
             startActivity(Intent(ctx, OnboardingActivity::class.java))
         }
-        b.folderInfo.text = "Tudo fica salvo em: Documentos/ZapGuard (Ligacoes, Audios)"
+        b.folderInfo.text = "ZAP GUARD versão " + BuildConfig.VERSION_NAME +
+            "\nTudo fica salvo em: Documentos/ZapGuard (Ligacoes, Audios)"
     }
 
     override fun onDestroyView() {
