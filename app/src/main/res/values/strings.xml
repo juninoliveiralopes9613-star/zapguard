@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">ZAP GUARD</string>
+    <string name="acc_service_label">ZAP GUARD · Gravador de ligações</string>
+    <string name="notif_service_label">ZAP GUARD · Mensagens</string>
+    <string name="acc_service_desc">Detecta quando uma ligação do WhatsApp começa e termina pra ligar e desligar a gravação automaticamente. Funciona no WhatsApp e no WhatsApp Business.</string>
+
+    <string name="tab_rec">Ligações</string>
+    <string name="tab_audio">Áudios</string>
+    <string name="tab_msg">Mensagens</string>
+    <string name="tab_config">Ajustes</string>
+
+    <string name="ch_rec_name">Gravação</string>
+    <string name="ch_rec_desc">Mostra quando uma ligação está sendo gravada</string>
+    <string name="ch_sync_name">Cópia de mídias</string>
+    <string name="rec_notif_title">Gravando ligação</string>
+    <string name="rec_notif_text">ZAP GUARD está gravando a chamada do WhatsApp</string>
+</resources>
