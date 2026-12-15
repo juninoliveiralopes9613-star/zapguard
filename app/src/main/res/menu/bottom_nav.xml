@@ -1,5 +1,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/nav_rec" android:icon="@drawable/ic_tab_rec" android:title="@string/tab_rec" />
+    <item android:id="@+id/nav_gravador" android:icon="@drawable/ic_tab_gravador" android:title="@string/tab_gravador" />
     <item android:id="@+id/nav_audio" android:icon="@drawable/ic_tab_audio" android:title="@string/tab_audio" />
     <item android:id="@+id/nav_msg" android:icon="@drawable/ic_tab_msg" android:title="@string/tab_msg" />
     <item android:id="@+id/nav_config" android:icon="@drawable/ic_tab_config" android:title="@string/tab_config" />

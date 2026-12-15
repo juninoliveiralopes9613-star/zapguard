@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
         b.bottomNav.setOnItemSelectedListener { item ->
             val f: Fragment = when (item.itemId) {
                 R.id.nav_rec -> ListFragment.new(ListFragment.KIND_REC)
+                R.id.nav_gravador -> GravadorFragment()
                 R.id.nav_audio -> ListFragment.new(ListFragment.KIND_AUDIO)
                 R.id.nav_msg -> ListFragment.new(ListFragment.KIND_MSG)
                 else -> ConfigFragment()

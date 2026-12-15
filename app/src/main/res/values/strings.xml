@@ -5,6 +5,7 @@
     <string name="acc_service_desc">Detecta quando uma ligação do WhatsApp começa e termina pra ligar e desligar a gravação automaticamente. Funciona no WhatsApp e no WhatsApp Business.</string>
 
     <string name="tab_rec">Ligações</string>
+    <string name="tab_gravador">Gravador</string>
     <string name="tab_audio">Áudios</string>
     <string name="tab_msg">Mensagens</string>
     <string name="tab_config">Ajustes</string>
