@@ -41,6 +41,7 @@ class ListFragment : Fragment() {
     private val msgAdapter = MsgAdapter()
     private var allMsgs: List<MessageEntity> = emptyList()
     private var query = ""
+    private var recWhats = true
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
         _b = FragmentListBinding.inflate(i, c, false)
@@ -68,6 +69,12 @@ class ListFragment : Fragment() {
             else -> {
                 b.title.text = getString(if (kind == KIND_REC) R.string.tab_rec else R.string.tab_audio)
                 b.list.adapter = fileAdapter
+                if (kind == KIND_REC) {
+                    b.recTabs.visibility = View.VISIBLE
+                    pintaRecTabs()
+                    b.btnZap.setOnClickListener { recWhats = true; pintaRecTabs(); loadFiles() }
+                    b.btnNormal.setOnClickListener { recWhats = false; pintaRecTabs(); loadFiles() }
+                }
             }
         }
     }
@@ -97,22 +104,67 @@ class ListFragment : Fragment() {
         toggleEmpty(filtered.isEmpty())
     }
 
+    private fun pintaRecTabs() {
+        val on = 0xFF2AA66E.toInt(); val black = 0xFF000000.toInt()
+        b.btnZap.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            if (recWhats) on else 0x22FFFFFF)
+        b.btnZap.setTextColor(if (recWhats) black else 0xFF8FA79B.toInt())
+        b.btnNormal.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            if (!recWhats) on else 0x22FFFFFF)
+        b.btnNormal.setTextColor(if (!recWhats) black else 0xFF8FA79B.toInt())
+    }
+
     private fun loadFiles() {
-        val sub = if (kind == KIND_REC) "Ligacoes" else "Audios"
-        val dir = File(File(Environment.getExternalStoragePublicDirectory(
-            Environment.DIRECTORY_DOCUMENTS), "ZapGuard"), sub)
-        val files = (dir.walkTopDown().maxDepth(3).filter { it.isFile }.toList())
-            .sortedByDescending { it.lastModified() }
+        val files: List<File> = when {
+            kind == KIND_AUDIO -> {
+                val dir = File(File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOCUMENTS), "ZapGuard"), "Audios")
+                dir.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
+            }
+            recWhats -> {
+                val dir = File(File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOCUMENTS), "ZapGuard"), "Ligacoes")
+                dir.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
+            }
+            else -> gravacoesNativas()
+        }.sortedByDescending { it.lastModified() }
         fileAdapter.submit(files)
         toggleEmpty(files.isEmpty())
+    }
+
+    // ponte: gravações do gravador de chamadas nativo do Samsung
+    private fun gravacoesNativas(): List<File> {
+        val root = Environment.getExternalStorageDirectory()
+        val cands = listOf(
+            "Recordings/Call", "Recordings/call", "Call", "Sounds/Call",
+            "Recordings", "Sounds"
+        )
+        val exts = setOf("m4a", "amr", "3ga", "mp3", "wav", "awb", "aac")
+        val out = ArrayList<File>()
+        for (c in cands) {
+            val d = File(root, c)
+            if (!d.isDirectory) continue
+            d.walkTopDown().maxDepth(2).forEach { f ->
+                if (f.isFile && f.extension.lowercase() in exts) {
+                    val n = f.name.lowercase()
+                    // pega o que parece gravação de chamada
+                    if (c.lowercase().contains("call") || n.contains("call") ||
+                        n.contains("cham") || n.contains("ligac") || n.contains("voice call")) {
+                        out.add(f)
+                    }
+                }
+            }
+        }
+        return out.distinctBy { it.absolutePath }
     }
 
     private fun toggleEmpty(empty: Boolean) {
         b.empty.visibility = if (empty) View.VISIBLE else View.GONE
         b.list.visibility = if (empty) View.GONE else View.VISIBLE
-        if (empty) b.empty.text = when (kind) {
-            KIND_REC -> "Nenhuma ligação gravada ainda.\nAtenda uma chamada no WhatsApp pra testar."
-            KIND_AUDIO -> "Nenhum áudio salvo ainda."
+        if (empty) b.empty.text = when {
+            kind == KIND_REC && recWhats -> "Nenhuma ligação de WhatsApp gravada ainda.\nAtenda uma chamada e deixe o viva-voz ligado."
+            kind == KIND_REC -> "Nenhuma gravação de chamada normal encontrada.\nLiga o gravador de chamadas no app Telefone do Samsung (Telefone → ⋮ → Ajustes → Gravar chamadas)."
+            kind == KIND_AUDIO -> "Nenhum áudio salvo ainda.\nAbre o app com os áudios no WhatsApp ou usa 'Salvar agora' nos Ajustes."
             else -> "Nenhuma mensagem guardada ainda."
         }
     }
@@ -170,6 +222,7 @@ class ListFragment : Fragment() {
             h.v.sub.text = SimpleDateFormat("dd/MM 'às' HH:mm", Locale.getDefault())
                 .format(Date(f.lastModified())) + " · " + sizeStr(f.length())
             val label = when {
+                kind == KIND_REC && !recWhats -> "Normal"
                 name.contains("Business") -> "Business"
                 name.contains("Principal") -> "Principal"
                 else -> ""
@@ -200,10 +253,13 @@ class ListFragment : Fragment() {
     }
 
     private fun prettyName(n: String): String {
-        // tira timestamp e extensão, deixa o nome do contato
-        var s = n.substringBeforeLast('.')
-        val parts = s.split("_")
-        return if (parts.size >= 3) parts.drop(2).joinToString("_") else s
+        val s = n.substringBeforeLast('.')
+        // só mexe no nome se for do nosso padrão: yyyy-MM-dd_HH-mm-ss_Label_Contato
+        if (Regex("^\\d{4}-\\d{2}-\\d{2}_").containsMatchIn(s)) {
+            val parts = s.split("_")
+            if (parts.size >= 4) return parts.drop(3).joinToString("_")
+        }
+        return s
     }
 
     private fun sizeStr(bytes: Long): String {
