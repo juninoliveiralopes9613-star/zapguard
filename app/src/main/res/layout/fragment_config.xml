@@ -43,6 +43,14 @@
             android:text="Guardar mensagens (ver apagadas)"
             android:textColor="@color/txt" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swSpeaker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="Forçar viva-voz na ligação (pega os 2 lados)"
+            android:textColor="@color/txt" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"

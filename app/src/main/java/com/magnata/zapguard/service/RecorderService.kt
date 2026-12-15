@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.Environment
@@ -12,6 +13,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.magnata.zapguard.R
 import com.magnata.zapguard.ZapGuardApp
+import com.magnata.zapguard.util.Prefs
 import com.magnata.zapguard.util.Wa
 import java.io.File
 import java.text.SimpleDateFormat
@@ -20,12 +22,15 @@ import java.util.Locale
 
 /**
  * Grava o áudio do microfone enquanto uma ligação do WhatsApp está ativa.
- * Quem liga/desliga é o WaCallAccessibilityService.
+ * Quem liga/desliga é o listener de notificações (notificação de "ligação em andamento").
  */
 class RecorderService : Service() {
 
     private var recorder: MediaRecorder? = null
     private var currentFile: File? = null
+    private var startedAt = 0L
+    private var changedSpeaker = false
+    private var prevMode = AudioManager.MODE_NORMAL
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,9 +38,8 @@ class RecorderService : Service() {
         when (intent?.action) {
             ACTION_START -> start(
                 intent.getStringExtra(EXTRA_PKG) ?: Wa.PKG_MAIN,
-                intent.getStringExtra(EXTRA_CONTACT) ?: "Desconhecido"
+                intent.getStringExtra(EXTRA_CONTACT) ?: "Ligacao"
             )
-            ACTION_STOP -> stop()
             else -> stop()
         }
         return START_NOT_STICKY
@@ -44,9 +48,16 @@ class RecorderService : Service() {
     private fun start(pkg: String, contact: String) {
         if (recorder != null) return
         startForegroundSafe()
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
         try {
-            val dir = baseDir()
-            dir.mkdirs()
+            prevMode = am.mode
+            am.mode = AudioManager.MODE_IN_COMMUNICATION
+        } catch (_: Exception) {}
+        if (Prefs.speaker(this)) {
+            try { am.isSpeakerphoneOn = true; changedSpeaker = true } catch (_: Exception) {}
+        }
+        try {
+            val dir = baseDir(); dir.mkdirs()
             val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
             val safe = contact.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40)
                 .ifBlank { "contato" }
@@ -55,23 +66,18 @@ class RecorderService : Service() {
 
             val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder()
-
-            // VOICE_COMMUNICATION costuma pegar os dois lados melhor; cai pra MIC se falhar
-            var source = MediaRecorder.AudioSource.VOICE_COMMUNICATION
-            try {
-                rec.setAudioSource(source)
-            } catch (e: Exception) {
-                source = MediaRecorder.AudioSource.MIC
-                rec.setAudioSource(source)
-            }
+            // MIC é o que mais funciona com WhatsApp; os dois lados dependem do viva-voz
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            rec.setAudioEncodingBitRate(96000)
+            rec.setAudioEncodingBitRate(128000)
             rec.setAudioSamplingRate(44100)
             rec.setOutputFile(file.absolutePath)
             rec.prepare()
             rec.start()
             recorder = rec
+            startedAt = System.currentTimeMillis()
+            CallState.recording = true
         } catch (e: Exception) {
             cleanupFailed()
             stopSelf()
@@ -79,6 +85,7 @@ class RecorderService : Service() {
     }
 
     private fun stop() {
+        val dur = System.currentTimeMillis() - startedAt
         try {
             recorder?.apply {
                 try { stop() } catch (_: Exception) {}
@@ -87,19 +94,33 @@ class RecorderService : Service() {
         } catch (_: Exception) {
         } finally {
             recorder = null
-            // apaga arquivo vazio/minúsculo (ligação que nem chegou a atender)
-            currentFile?.let { if (it.exists() && it.length() < 2000) it.delete() }
+            restoreAudio()
+            // só apaga se não gravou NADA (arquivo quebrado) ou ligação de menos de 1s
+            currentFile?.let {
+                if (it.exists() && (it.length() < 800 || dur < 1000)) it.delete()
+            }
             currentFile = null
+            CallState.recording = false
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
     }
 
+    private fun restoreAudio() {
+        try {
+            val am = getSystemService(AUDIO_SERVICE) as AudioManager
+            if (changedSpeaker) { am.isSpeakerphoneOn = false; changedSpeaker = false }
+            am.mode = prevMode
+        } catch (_: Exception) {}
+    }
+
     private fun cleanupFailed() {
         try { recorder?.release() } catch (_: Exception) {}
         recorder = null
+        restoreAudio()
         currentFile?.let { if (it.exists()) it.delete() }
         currentFile = null
+        CallState.recording = false
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
@@ -140,7 +161,9 @@ class RecorderService : Service() {
         }
 
         fun stopRec(c: Context) {
-            c.startService(Intent(c, RecorderService::class.java).apply { action = ACTION_STOP })
+            try {
+                c.startService(Intent(c, RecorderService::class.java).apply { action = ACTION_STOP })
+            } catch (_: Exception) {}
         }
     }
 }

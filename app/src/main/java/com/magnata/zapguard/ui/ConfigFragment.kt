@@ -24,11 +24,13 @@ class ConfigFragment : Fragment() {
         b.swRec.isChecked = Prefs.recOn(ctx)
         b.swAudio.isChecked = Prefs.audioOn(ctx)
         b.swMsg.isChecked = Prefs.msgOn(ctx)
+        b.swSpeaker.isChecked = Prefs.speaker(ctx)
         if (Prefs.format(ctx) == "wav") b.fmtWav.isChecked = true else b.fmtM4a.isChecked = true
 
         b.swRec.setOnCheckedChangeListener { _, v -> Prefs.setRecOn(ctx, v) }
         b.swAudio.setOnCheckedChangeListener { _, v -> Prefs.setAudioOn(ctx, v) }
         b.swMsg.setOnCheckedChangeListener { _, v -> Prefs.setMsgOn(ctx, v) }
+        b.swSpeaker.setOnCheckedChangeListener { _, v -> Prefs.setSpeaker(ctx, v) }
         b.fmtGroup.setOnCheckedChangeListener { _, id ->
             Prefs.setFormat(ctx, if (id == b.fmtWav.id) "wav" else "m4a")
         }

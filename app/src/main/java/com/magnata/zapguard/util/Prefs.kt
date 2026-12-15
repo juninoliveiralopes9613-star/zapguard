@@ -19,6 +19,10 @@ object Prefs {
     fun format(c: Context): String = p(c).getString("fmt", "m4a") ?: "m4a"
     fun setFormat(c: Context, v: String) = p(c).edit().putString("fmt", v).apply()
 
+    // forçar viva-voz na ligação pra pegar os dois lados
+    fun speaker(c: Context) = p(c).getBoolean("speaker", false)
+    fun setSpeaker(c: Context, v: Boolean) = p(c).edit().putBoolean("speaker", v).apply()
+
     fun onboarded(c: Context) = p(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context, v: Boolean) = p(c).edit().putBoolean("onboarded", v).apply()
 }
