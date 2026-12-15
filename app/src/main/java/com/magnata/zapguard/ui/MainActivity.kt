@@ -6,6 +6,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.magnata.zapguard.R
 import com.magnata.zapguard.databinding.ActivityMainBinding
+import com.magnata.zapguard.service.MediaSyncService
+import com.magnata.zapguard.util.PermUtil
 import com.magnata.zapguard.util.Prefs
 
 class MainActivity : AppCompatActivity() {
@@ -34,6 +36,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (!Prefs.onboarded(this)) {
             startActivity(Intent(this, OnboardingActivity::class.java))
+            return
+        }
+        // copia áudios/mídias novos do WhatsApp toda vez que abre o app
+        if (Prefs.audioOn(this) && PermUtil.hasMedia(this)) {
+            try { MediaSyncService.run(this) } catch (_: Exception) {}
         }
     }
 }

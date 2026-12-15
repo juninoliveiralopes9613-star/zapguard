@@ -89,11 +89,20 @@
         </RadioGroup>
 
         <Button
+            android:id="@+id/btnSync"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/verde2"
+            android:textColor="@color/black"
+            android:text="Salvar áudios e mídias agora" />
+
+        <Button
             android:id="@+id/btnPerms"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:text="Revisar permissões" />
 
         <TextView

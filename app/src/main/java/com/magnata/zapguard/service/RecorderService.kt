@@ -63,13 +63,20 @@ class RecorderService : Service() {
 
             val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder()
-            // VOICE_RECOGNITION = mic cru, sem cancelamento de eco: pega melhor o viva-voz.
-            // Se o aparelho recusar, cai pro MIC comum.
-            try {
-                rec.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
-            } catch (e: Exception) {
-                rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            // UNPROCESSED = microfone CRU, sem cancelamento de eco/ruído — é o que
+            // menos "come" palavra no viva-voz. Se o aparelho não suportar, cai pra
+            // VOICE_RECOGNITION e depois MIC.
+            val unproc = try {
+                am.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+            } catch (_: Exception) { false }
+            val ordem = buildList {
+                if (unproc) add(MediaRecorder.AudioSource.UNPROCESSED)
+                add(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                add(MediaRecorder.AudioSource.MIC)
             }
+            var ok = false
+            for (s in ordem) { try { rec.setAudioSource(s); ok = true; break } catch (_: Exception) {} }
+            if (!ok) rec.setAudioSource(MediaRecorder.AudioSource.MIC)
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             rec.setAudioEncodingBitRate(128000)

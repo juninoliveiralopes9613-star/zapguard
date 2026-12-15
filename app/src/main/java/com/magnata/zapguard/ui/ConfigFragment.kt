@@ -6,8 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import android.widget.Toast
 import com.magnata.zapguard.BuildConfig
 import com.magnata.zapguard.databinding.FragmentConfigBinding
+import com.magnata.zapguard.service.MediaSyncService
 import com.magnata.zapguard.util.Prefs
 
 class ConfigFragment : Fragment() {
@@ -34,6 +36,10 @@ class ConfigFragment : Fragment() {
         b.swSpeaker.setOnCheckedChangeListener { _, v -> Prefs.setSpeaker(ctx, v) }
         b.fmtGroup.setOnCheckedChangeListener { _, id ->
             Prefs.setFormat(ctx, if (id == b.fmtWav.id) "wav" else "m4a")
+        }
+        b.btnSync.setOnClickListener {
+            try { MediaSyncService.run(ctx) } catch (_: Exception) {}
+            Toast.makeText(ctx, "Copiando áudios e mídias...", Toast.LENGTH_SHORT).show()
         }
         b.btnPerms.setOnClickListener {
             startActivity(Intent(ctx, OnboardingActivity::class.java))
