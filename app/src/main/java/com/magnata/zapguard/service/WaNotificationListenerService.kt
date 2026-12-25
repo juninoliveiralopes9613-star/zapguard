@@ -40,12 +40,17 @@ class WaNotificationListenerService : NotificationListenerService() {
                 .any { body.contains(it) }
             val active = ex.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) ||
                 ((n.flags and Notification.FLAG_ONGOING_EVENT) != 0 && !ringing)
-            if (active && Prefs.recOn(this) && !CallState.recording) {
+            if (active && callKey != sbn.key) {
                 val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
-                val contact = (CallState.lastContact ?: title ?: "Ligacao")
+                val contact = (title?.takeIf { it.isNotBlank() && !it.contains("whatsapp", true) }
+                    ?: CallState.lastContact ?: "Ligacao")
                     .takeIf { it.isNotBlank() && !it.equals("WhatsApp", true) } ?: "Ligacao"
                 callKey = sbn.key
-                RecorderService.startRec(this, pkg, contact)
+                if (Prefs.bolaOn(this) && WaCallAccessibilityService.inst != null) {
+                    WaCallAccessibilityService.inst?.chamadaComecou(pkg, contact)
+                } else if (Prefs.recOn(this) && !CallState.recording) {
+                    RecorderService.startRec(this, pkg, contact)
+                }
             }
             return
         }
@@ -93,6 +98,8 @@ class WaNotificationListenerService : NotificationListenerService() {
         sbn ?: return
         if (callKey != null && sbn.key == callKey) {
             callKey = null
+            CallState.lastContact = null
+            WaCallAccessibilityService.inst?.chamadaAcabou()
             if (CallState.recording) RecorderService.stopRec(this)
         }
     }

@@ -23,6 +23,15 @@ object Prefs {
     fun speaker(c: Context) = p(c).getBoolean("speaker", false)
     fun setSpeaker(c: Context, v: Boolean) = p(c).edit().putBoolean("speaker", v).apply()
 
+    // bolinha que grava a tela pelo gravador do Samsung
+    fun bolaOn(c: Context) = p(c).getBoolean("bola_on", true)
+    fun setBolaOn(c: Context, v: Boolean) = p(c).edit().putBoolean("bola_on", v).apply()
+    // true = tela preta e guarda so o audio; false = tela normal e guarda o video
+    fun soAudio(c: Context) = p(c).getBoolean("so_audio", true)
+    fun setSoAudio(c: Context, v: Boolean) = p(c).edit().putBoolean("so_audio", v).apply()
+    fun bolaY(c: Context) = p(c).getInt("bola_y", -1)
+    fun setBolaY(c: Context, v: Int) = p(c).edit().putInt("bola_y", v).apply()
+
     fun onboarded(c: Context) = p(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context, v: Boolean) = p(c).edit().putBoolean("onboarded", v).apply()
 }

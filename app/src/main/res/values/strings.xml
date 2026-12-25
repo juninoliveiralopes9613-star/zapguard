@@ -2,9 +2,9 @@
     <string name="app_name">ZAP GUARD</string>
     <string name="acc_service_label">ZAP GUARD · Gravador de ligações</string>
     <string name="notif_service_label">ZAP GUARD · Mensagens</string>
-    <string name="acc_service_desc">Detecta quando uma ligação do WhatsApp começa e termina pra ligar e desligar a gravação automaticamente. Funciona no WhatsApp e no WhatsApp Business.</string>
+    <string name="acc_service_desc">Mostra a bolinha de gravar quando o WhatsApp está aberto e, quando tu toca nela, liga e desliga o gravador de tela do Samsung. Nos outros apps só vê qual está aberto, pra esconder a bolinha. Funciona no WhatsApp e no WhatsApp Business.</string>
 
-    <string name="tab_rec">Ligações</string>
+    <string name="tab_rec">Chamadas</string>
     <string name="tab_gravador">Gravador</string>
     <string name="tab_audio">Áudios</string>
     <string name="tab_msg">Mensagens</string>

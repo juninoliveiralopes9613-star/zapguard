@@ -162,19 +162,37 @@ class ListFragment : Fragment() {
         b.empty.visibility = if (empty) View.VISIBLE else View.GONE
         b.list.visibility = if (empty) View.GONE else View.VISIBLE
         if (empty) b.empty.text = when {
-            kind == KIND_REC && recWhats -> "Nenhuma ligação de WhatsApp gravada ainda.\nAtenda uma chamada e deixe o viva-voz ligado."
+            kind == KIND_REC && recWhats -> "Nenhuma chamada de WhatsApp gravada ainda.\nAbre o WhatsApp e toca na bolinha preta pra começar."
             kind == KIND_REC -> "Nenhuma gravação de chamada normal encontrada.\nLiga o gravador de chamadas no app Telefone do Samsung (Telefone → ⋮ → Ajustes → Gravar chamadas)."
             kind == KIND_AUDIO -> "Nenhum áudio salvo ainda.\nAbre o app com os áudios no WhatsApp ou usa 'Salvar agora' nos Ajustes."
             else -> "Nenhuma mensagem guardada ainda."
         }
     }
 
+    private var tocando: File? = null
+
+    private fun ehVideo(f: File) = f.extension.equals("mp4", true)
+
     private fun play(f: File) {
+        if (ehVideo(f)) {
+            try {
+                val uri = FileProvider.getUriForFile(
+                    requireContext(), requireContext().packageName + ".fileprovider", f)
+                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            } catch (_: Exception) {}
+            return
+        }
+        val mesmo = tocando == f
+        player?.release(); player = null; tocando = null
+        if (mesmo) { fileAdapter.notifyDataSetChanged(); return }
         try {
-            player?.release()
             player = MediaPlayer().apply {
                 setDataSource(f.absolutePath); prepare(); start()
+                setOnCompletionListener { tocando = null; fileAdapter.notifyDataSetChanged() }
             }
+            tocando = f
+            fileAdapter.notifyDataSetChanged()
         } catch (_: Exception) {}
     }
 
@@ -183,7 +201,7 @@ class ListFragment : Fragment() {
             val uri = FileProvider.getUriForFile(
                 requireContext(), requireContext().packageName + ".fileprovider", f)
             val send = Intent(Intent.ACTION_SEND).apply {
-                type = "audio/*"
+                type = if (ehVideo(f)) "video/mp4" else "audio/*"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
@@ -203,7 +221,7 @@ class ListFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        player?.release(); player = null
+        player?.release(); player = null; tocando = null
         _b = null
     }
 
@@ -229,6 +247,7 @@ class ListFragment : Fragment() {
             }
             h.v.badge.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
             h.v.badge.text = label
+            h.v.btnPlay.text = when { ehVideo(f) -> "Ver"; tocando == f -> "Parar"; else -> "Ouvir" }
             h.v.btnPlay.setOnClickListener { play(f) }
             h.v.btnShare.setOnClickListener { share(f) }
             h.v.btnDel.setOnClickListener { confirmDelete(f) }

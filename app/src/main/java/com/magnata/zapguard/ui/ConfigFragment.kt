@@ -25,6 +25,16 @@ class ConfigFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val ctx = requireContext()
         b.swRec.isChecked = Prefs.recOn(ctx)
+        b.swPreta.isChecked = Prefs.soAudio(ctx)
+        b.swPreta.setOnCheckedChangeListener { _, v -> Prefs.setSoAudio(ctx, v) }
+        b.btnSenha.setOnClickListener {
+            startActivity(Intent(ctx, SenhaActivity::class.java).putExtra(SenhaActivity.TROCAR, true))
+        }
+        b.swBola.isChecked = Prefs.bolaOn(ctx)
+        // com a bolinha ligada, o microfone fica livre pro gravador do Samsung
+        fun ajusta(bola: Boolean) { b.swPreta.isEnabled = bola; b.swRec.isEnabled = !bola; b.swSpeaker.isEnabled = !bola }
+        ajusta(Prefs.bolaOn(ctx))
+        b.swBola.setOnCheckedChangeListener { _, v -> Prefs.setBolaOn(ctx, v); ajusta(v) }
         b.swAudio.isChecked = Prefs.audioOn(ctx)
         b.swMsg.isChecked = Prefs.msgOn(ctx)
         b.swSpeaker.isChecked = Prefs.speaker(ctx)

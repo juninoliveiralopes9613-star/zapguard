@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, bolinha ]
   workflow_dispatch:
 
 permissions:
@@ -47,6 +47,8 @@ jobs:
       - name: Publicar APK no Release (link direto)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk
-          name: ZAP GUARD - APK mais recente
+          tag_name: ${{ github.ref_name == 'bolinha' && 'apk-teste' || 'apk' }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref_name == 'bolinha' }}
+          name: ${{ github.ref_name == 'bolinha' && 'ZAP GUARD 1.7 (teste da bolinha)' || 'ZAP GUARD - APK mais recente' }}
           files: ZAP-GUARD.apk

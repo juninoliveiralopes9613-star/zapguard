@@ -20,11 +20,27 @@
             android:textStyle="bold" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swBola"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="Bolinha de gravar dentro do WhatsApp"
+            android:textColor="@color/txt" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swPreta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="Tela toda preta e só o áudio (desligado: tela normal, em vídeo)"
+            android:textColor="@color/txt" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swRec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingVertical="12dp"
-            android:text="Gravar ligações do WhatsApp"
+            android:text="Gravar sozinho pelo microfone (pega só a tua voz)"
             android:textColor="@color/txt" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -104,6 +120,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:text="Revisar permissões" />
+
+        <Button
+            android:id="@+id/btnSenha"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Trocar a senha" />
 
         <TextView
             android:id="@+id/folderInfo"

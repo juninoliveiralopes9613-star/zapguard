@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:paddingTop="72dp"
+        android:paddingBottom="24dp">
+
+        <com.magnata.zapguard.ui.Rosto
+            android:id="@+id/rosto"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/titulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:textColor="@color/gold2"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textColor="@color/mut"
+            android:textSize="15sp" />
+
+        <EditText
+            android:id="@+id/campo"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="20dp"
+            android:autofillHints=""
+            android:background="@color/card"
+            android:gravity="center"
+            android:hint="Senha"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="numberPassword"
+            android:letterSpacing="0.3"
+            android:maxLength="8"
+            android:textColor="@color/txt"
+            android:textColorHint="@color/mut"
+            android:textSize="26sp" />
+
+        <TextView
+            android:id="@+id/erro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:minHeight="24dp"
+            android:textColor="@color/bad"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/ok"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/verde2"
+            android:textColor="@color/black" />
+    </LinearLayout>
+</ScrollView>
