@@ -16,6 +16,15 @@ android {
         versionName = "1.9"
     }
 
+    // chave guardada no cache do GitHub, fora do codigo
+    val chave = rootProject.file("chave/zapguard.jks")
+    if (chave.exists()) signingConfigs.getByName("debug") {
+        storeFile = chave
+        storePassword = "android"
+        keyAlias = "zapguard"
+        keyPassword = "android"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

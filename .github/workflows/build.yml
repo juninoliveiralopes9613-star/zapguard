@@ -32,8 +32,18 @@ jobs:
       - name: Guardar a chave de assinatura
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: zapguard-chave-1
+          path: chave
+          key: zapguard-chave-2
+
+      - name: Criar a chave se ainda nao existe
+        run: |
+          mkdir -p chave
+          if [ ! -f chave/zapguard.jks ]; then
+            keytool -genkeypair -keystore chave/zapguard.jks -storetype PKCS12 -alias zapguard \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+              -dname "CN=ZAP GUARD, O=Magnata, C=BR"
+            echo "chave nova"
+          else echo "chave guardada"; fi
 
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9
