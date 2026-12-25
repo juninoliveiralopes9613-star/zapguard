@@ -28,14 +28,6 @@
             android:textColor="@color/txt" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swPreta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingVertical="12dp"
-            android:text="Tela toda preta e só o áudio (desligado: tela normal, em vídeo)"
-            android:textColor="@color/txt" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swRec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

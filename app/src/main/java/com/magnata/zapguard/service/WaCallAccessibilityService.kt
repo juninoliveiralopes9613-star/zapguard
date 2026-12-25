@@ -16,7 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -31,7 +30,6 @@ class WaCallAccessibilityService : AccessibilityService() {
     private val relogio = Handler(Looper.getMainLooper())
     private val confere = Runnable { atualizaBola() }
     private var bola: Bolinha? = null
-    private var preta: TelaPreta? = null
     private var gravador: GravadorTela? = null
 
     private var emChamada = false
@@ -39,13 +37,11 @@ class WaCallAccessibilityService : AccessibilityService() {
     private var contato = ""
     private var inicioChamada = 0L
     private var inicioTela = 0L
-    private var soAudio = true
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         gravador = GravadorTela(this)
-        preta = TelaPreta(this)
-        bola = Bolinha(this, { tocou() }, { trocaModo() })
+        bola = Bolinha(this) { tocou() }
         inst = this
         atualizaBola()
     }
@@ -57,7 +53,7 @@ class WaCallAccessibilityService : AccessibilityService() {
     private fun limpa() {
         inst = null
         relogio.removeCallbacksAndMessages(null)
-        preta?.esconde(); bola?.esconde()
+        bola?.esconde()
     }
 
     // ---------- quando a bolinha aparece ----------
@@ -117,19 +113,10 @@ class WaCallAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun trocaModo() {
-        if (bola?.cara != Cara.PRONTA) return
-        val novo = !Prefs.soAudio(this)
-        Prefs.setSoAudio(this, novo)
-        avisa(if (novo) "Modo tela preta: só o áudio" else "Modo tela normal: vídeo com a pessoa")
-    }
-
     private suspend fun comeca() {
-        soAudio = Prefs.soAudio(this)
         bola?.muda(Cara.ABRINDO)
         inicioTela = System.currentTimeMillis()
         if (gravador?.liga() == true) {
-            if (soAudio) { preta?.mostra(); bola?.praFrente() }
             bola?.muda(Cara.GRAVANDO)
         } else {
             anota("ligar")
@@ -141,13 +128,11 @@ class WaCallAccessibilityService : AccessibilityService() {
 
     private suspend fun termina() {
         bola?.muda(Cara.SALVANDO)
-        preta?.esconde()
-        delay(350)   // o botão de parar do Samsung volta a ficar visível
         val parou = gravador?.desliga() == true
         if (!parou) anota("parar")
         if (!parou) avisa("Toca no quadradinho do gravador do Samsung pra parar. Eu guardo assim que ele terminar.")
         val fim = importa(inicioTela, if (parou) 40 else 180,
-            if (soAudio) ImportaTela.Modo.SO_AUDIO else ImportaTela.Modo.VIDEO)
+            ImportaTela.Modo.VIDEO)
         avisa(when (fim) {
             ImportaTela.Fim.SALVOU -> "Pronto, tá na aba Chamadas"
             ImportaTela.Fim.SEM_SOM -> "Saiu sem som. No gravador do Samsung, escolhe Sons de mídia e microfone."

@@ -28,6 +28,13 @@ jobs:
           echo "sdkmanager: $SDKM"
           if [ -n "$SDKM" ]; then yes | "$SDKM" --licenses >/dev/null 2>&1 || true; fi
 
+      # mesma chave em toda versao, senao o celular nao deixa instalar por cima
+      - name: Guardar a chave de assinatura
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: zapguard-chave-1
+
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9
 
@@ -50,5 +57,5 @@ jobs:
           tag_name: ${{ github.ref_name == 'bolinha' && 'apk-teste' || 'apk' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref_name == 'bolinha' }}
-          name: ${{ github.ref_name == 'bolinha' && 'ZAP GUARD 1.7 (teste da bolinha)' || 'ZAP GUARD - APK mais recente' }}
+          name: ${{ github.ref_name == 'bolinha' && 'ZAP GUARD 1.8 (teste da bolinha)' || 'ZAP GUARD - APK mais recente' }}
           files: ZAP-GUARD.apk

@@ -17,12 +17,11 @@ import java.util.Locale
 
 /**
  * Pega o vídeo que o gravador do Samsung acabou de salvar e leva pra aba Chamadas.
- * SO_AUDIO: tira o áudio sem perder qualidade e, se ele saiu inteiro, apaga o vídeo preto.
  * VIDEO: leva o vídeo inteiro. COPIA_AUDIO: tira o áudio e não mexe no vídeo.
  */
 object ImportaTela {
 
-    enum class Modo { SO_AUDIO, VIDEO, COPIA_AUDIO }
+    enum class Modo { VIDEO, COPIA_AUDIO }
     enum class Fim { SALVOU, SEM_SOM, NADA, SEM_PERMISSAO }
 
     private val trava = Mutex()
@@ -47,16 +46,11 @@ object ImportaTela {
                     } else if (modo == Modo.VIDEO) {
                         if (leva(v, destino(v, pkg, contato, 0, "mp4"))) { fim = Fim.SALVOU; marca(c, v.path) }
                     } else {
-                        var inteiro = true
                         trilhas.forEachIndexed { i, t -> 
                             val a = destino(v, pkg, contato, i, "m4a")
-                            if (tira(v, t, a)) { fim = Fim.SALVOU; if (!mesmaDuracao(v, t, a)) inteiro = false }
-                            else inteiro = false
+                            if (tira(v, t, a)) fim = Fim.SALVOU
                         }
-                        if (fim == Fim.SALVOU) {
-                            marca(c, v.path)
-                            if (modo == Modo.SO_AUDIO && inteiro) v.delete()
-                        }
+                        if (fim == Fim.SALVOU) marca(c, v.path)
                     }
                 }
                 if (fim != Fim.NADA && abertos == 0) return fim
@@ -106,23 +100,6 @@ object ImportaTela {
     private fun leva(v: File, para: File): Boolean {
         if (v.renameTo(para)) return true
         return try { v.copyTo(para, overwrite = false); para.length() == v.length() } catch (_: Exception) { false }
-    }
-
-    /** confere o fim real da trilha nos dois arquivos antes de apagar o vídeo */
-    private fun mesmaDuracao(v: File, trilha: Int, a: File): Boolean {
-        val x = fimDaTrilha(v, trilha); val y = fimDaTrilha(a, 0)
-        return x > 0 && y > 0 && kotlin.math.abs(x - y) < 500_000
-    }
-
-    private fun fimDaTrilha(f: File, trilha: Int): Long {
-        val x = MediaExtractor()
-        return try {
-            x.setDataSource(f.path); x.selectTrack(trilha)
-            val ini = x.sampleTime
-            var ult = ini
-            while (x.sampleTime >= 0) { ult = x.sampleTime; if (!x.advance()) break }
-            ult - ini
-        } catch (_: Exception) { -1 } finally { x.release() }
     }
 
     private fun tira(v: File, trilha: Int, para: File): Boolean {
