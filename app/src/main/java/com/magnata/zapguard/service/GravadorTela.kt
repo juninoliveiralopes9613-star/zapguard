@@ -2,6 +2,7 @@ package com.magnata.zapguard.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.Intent
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
@@ -25,10 +26,8 @@ class GravadorTela(private val svc: AccessibilityService) {
     /** true = está gravando de verdade. [ajuda] é chamada se a pessoa precisar tocar no vermelho. */
     suspend fun liga(desde: Long, ajuda: () -> Unit): Boolean {
         if (rodando(desde)) return true
-        if (acha(::ehIniciar) == null) {
-            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-            delay(700)
-            if (!tocaNoAtalho()) { fechaPainel(); return false }
+        if (acha(::ehIniciar) == null && !chamaDireto(desde)) {
+            if (!abreEtocaNoAtalho()) return false
             delay(700)
         }
         var tocou = false; var avisou = false
@@ -55,13 +54,54 @@ class GravadorTela(private val svc: AccessibilityService) {
             (acha(::ehParar) ?: botaoFlutuante())?.let { if (toca(it)) return true }
             delay(200)
         }
-        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-        delay(700)
-        acha(::ehParar)?.let { if (toca(it)) { fechaPainel(); return true } }
-        val ok = tocaNoAtalho()
-        if (!ok) fechaPainel()
-        return ok
+        return abreEtocaNoAtalho()
     }
+
+    /**
+     * Xiaomi: chama o gravador sem passar pelo painel. Nem toda versão aceita, por isso
+     * só conta como certo se a gravação começar ou a barrinha dele aparecer.
+     */
+    private suspend fun chamaDireto(desde: Long): Boolean {
+        if (!xiaomi) return false
+        val i = Intent("miui.intent.screenrecorder.RECORDER_SERVICE")
+            .setPackage("com.miui.screenrecorder").putExtra("is_start_immediately", true)
+        val foi = try { svc.startForegroundService(i) != null } catch (_: Exception) { false }
+        if (!foi) return false
+        for (n in 0 until 16) {                          // 4 segundos
+            if (rodando(desde) || daBarrinha().isNotEmpty()) return true
+            delay(250)
+        }
+        return false
+    }
+
+    /**
+     * Na Xiaomi o lado esquerdo abre as notificações e o DIREITO abre as ferramentas, e o
+     * atalho do Android cai no esquerdo. Então puxa a tela pelo direito primeiro.
+     */
+    private suspend fun abreEtocaNoAtalho(): Boolean {
+        val jeitos = if (xiaomi) listOf(true, false) else listOf(false, true)
+        for (peloDireito in jeitos) {
+            if (peloDireito) puxaPelaDireita()
+            else svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+            delay(900)
+            if (tocaNoAtalho()) return true
+            anotado = anota()
+            fechaPainel()
+            delay(500)
+        }
+        return false
+    }
+
+    private suspend fun puxaPelaDireita() {
+        val t = svc.resources.displayMetrics
+        val x = t.widthPixels * .88f
+        val c = Path().apply { moveTo(x, 2f); lineTo(x, t.heightPixels * .62f) }
+        svc.dispatchGesture(GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(c, 0, 280)).build(), null, null)
+        delay(300)
+    }
+
+    private val xiaomi = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
 
     private suspend fun rodando(desde: Long): Boolean =
         acha(::ehParar) != null || WaNotificationListenerService.gravadorRodando() ||

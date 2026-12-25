@@ -26,6 +26,9 @@ object Prefs {
     // bolinha que grava a tela pelo gravador do celular
     fun bolaOn(c: Context) = p(c).getBoolean("bola_on", true)
     fun setBolaOn(c: Context, v: Boolean) = p(c).edit().putBoolean("bola_on", v).apply()
+    // true = gravador do proprio app; false = o que ja vem no celular
+    fun proprio(c: Context) = p(c).getBoolean("proprio", true)
+    fun setProprio(c: Context, v: Boolean) = p(c).edit().putBoolean("proprio", v).apply()
     fun bolaY(c: Context) = p(c).getInt("bola_y", -1)
     fun setBolaY(c: Context, v: Int) = p(c).edit().putInt("bola_y", v).apply()
 

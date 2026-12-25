@@ -28,6 +28,14 @@
             android:textColor="@color/txt" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swProprio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="Usar o gravador do app (desligado: o gravador do celular)"
+            android:textColor="@color/txt" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swRec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
+import com.magnata.zapguard.ui.PedeTelaActivity
 import com.magnata.zapguard.ui.Rosto.Cara
 import com.magnata.zapguard.util.ImportaTela
 import com.magnata.zapguard.util.Prefs
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -41,7 +43,7 @@ class WaCallAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         gravador = GravadorTela(this)
-        bola = Bolinha(this) { tocou() }
+        bola = Bolinha(this, { tocou() }, { trocaGravador() })
         inst = this
         atualizaBola()
     }
@@ -113,8 +115,53 @@ class WaCallAccessibilityService : AccessibilityService() {
         }
     }
 
+    private var usandoProprio = false
+    private var vez = 0
+
+    private fun trocaGravador() {
+        if (bola?.cara != Cara.PRONTA) return
+        val novo = !Prefs.proprio(this)
+        Prefs.setProprio(this, novo)
+        avisa(if (novo) "Agora grava com o gravador do app" else "Agora grava com o gravador do celular")
+    }
+
+    // ---------- gravador do proprio app ----------
+    private suspend fun comecaProprio() {
+        val n = ++vez
+        PedeTelaActivity.aberta = false
+        try {
+            startActivity(Intent(this, PedeTelaActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        } catch (_: Exception) {}
+        delay(3500)
+        if (n == vez && !PedeTelaActivity.aberta && bola?.cara == Cara.ABRINDO) {
+            avisa("O celular não deixou abrir a pergunta. Em Informações do app > Outras permissões, libera Abrir janelas pop-up em segundo plano.")
+            volta()
+        }
+    }
+
+    private fun volta() { bola?.muda(Cara.PRONTA); if (!emChamada) contato = ""; atualizaBola() }
+
+    fun proprioComecou() { scope.launch { bola?.muda(Cara.GRAVANDO); atualizaBola() } }
+
+    fun proprioNegou() { scope.launch { volta() } }
+
+    fun proprioAcabou(arquivo: java.io.File?, ouviuOutro: Boolean) {
+        scope.launch {
+            ProprioService.erro?.let { anota("proprio", "${android.os.Build.MODEL} Android ${android.os.Build.VERSION.RELEASE}\n$it\n") }
+            avisa(if (arquivo == null) "Não consegui gravar. Segura a bolinha pra usar o gravador do celular."
+                else "Pronto, tá na aba Chamadas. Confere se saiu a voz da outra pessoa.")
+            volta()
+        }
+    }
+
+    fun pkgDaVez() = pkgZap
+    fun nomeDaVez() = contato.ifBlank { CallState.lastContact ?: "Chamada" }
+
     private suspend fun comeca() {
         bola?.muda(Cara.ABRINDO)
+        usandoProprio = Prefs.proprio(this)
+        if (usandoProprio) { comecaProprio(); return }
         inicioTela = System.currentTimeMillis()
         val g = gravador
         g?.anotado = null
@@ -132,6 +179,7 @@ class WaCallAccessibilityService : AccessibilityService() {
 
     private suspend fun termina() {
         bola?.muda(Cara.SALVANDO)
+        if (usandoProprio) { ProprioService.para(this); return }
         val parou = gravador?.desliga() == true
         if (!parou) gravador?.anota()?.let { anota("parar", it) }
         if (!parou) avisa("Toca no quadradinho do gravador pra parar. Eu guardo assim que ele terminar.")

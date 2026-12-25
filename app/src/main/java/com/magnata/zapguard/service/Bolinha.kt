@@ -16,10 +16,11 @@ import com.magnata.zapguard.util.Prefs
 private const val SOLTA = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
 
-/** A bolinha que flutua no canto direito. Toque grava, outro toque termina. Dá pra arrastar. */
+/** A bolinha que flutua no canto direito. Toque grava, outro toque termina. Segurar troca o gravador. Dá pra arrastar. */
 class Bolinha(
     private val svc: AccessibilityService,
-    private val aoTocar: () -> Unit
+    private val aoTocar: () -> Unit,
+    private val aoSegurar: () -> Unit
 ) {
     private val wm = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var view: Rosto? = null
@@ -72,6 +73,7 @@ class Bolinha(
         var y0 = 0; var moveu = false
         val g = GestureDetector(svc, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean { y0 = p.y; moveu = false; return true }
+            override fun onLongPress(e: MotionEvent) { if (!moveu) aoSegurar() }
             override fun onSingleTapUp(e: MotionEvent): Boolean { v.performClick(); return true }
             override fun onScroll(a: MotionEvent?, b: MotionEvent, dx: Float, dy: Float): Boolean {
                 a ?: return false
@@ -82,7 +84,6 @@ class Bolinha(
                 return true
             }
         })
-        g.setIsLongpressEnabled(false)
         v.setOnClickListener { aoTocar() }
         v.setOnTouchListener { _, e ->
             g.onTouchEvent(e)

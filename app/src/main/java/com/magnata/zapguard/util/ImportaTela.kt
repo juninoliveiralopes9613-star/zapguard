@@ -91,11 +91,15 @@ object ImportaTela {
         } catch (_: Exception) { null } finally { x.release() }
     }
 
-    private fun destino(v: File, pkg: String, contato: String, i: Int, ext: String): File {
+    fun arquivoNovo(pkg: String, contato: String) =
+        destino(File("x"), pkg, contato, 0, "mp4", System.currentTimeMillis())
+
+    private fun destino(v: File, pkg: String, contato: String, i: Int, ext: String,
+                        hora: Long = v.lastModified()): File {
         val dir = File(File(Environment.getExternalStoragePublicDirectory(
             Environment.DIRECTORY_DOCUMENTS), "ZapGuard"), "Ligacoes")
         dir.mkdirs()
-        val quando = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date(v.lastModified()))
+        val quando = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date(hora))
         val nome = contato.replace(Regex("[^\\p{L}\\p{N} -]"), "").trim().take(40).ifBlank { "contato" }
         return File(dir, "${quando}_${Wa.label(pkg)}_$nome${if (i > 0) " ${i + 1}" else ""}.$ext")
     }
