@@ -16,7 +16,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Pega o vídeo que o gravador do Samsung acabou de salvar e leva pra aba Chamadas.
+ * Pega o vídeo que o gravador do celular acabou de salvar e leva pra aba Chamadas.
  * VIDEO: leva o vídeo inteiro. COPIA_AUDIO: tira o áudio e não mexe no vídeo.
  */
 object ImportaTela {
@@ -58,6 +58,9 @@ object ImportaTela {
             }
             fim
         }
+
+    /** o gravador já está escrevendo um vídeo? */
+    fun temVideoNovo(desde: Long) = videos(desde).any { it.length() > 0 }
 
     private fun videos(desde: Long): List<File> {
         val raiz = Environment.getExternalStorageDirectory()

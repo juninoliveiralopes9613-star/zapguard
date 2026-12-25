@@ -57,5 +57,5 @@ jobs:
           tag_name: ${{ github.ref_name == 'bolinha' && 'apk-teste' || 'apk' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref_name == 'bolinha' }}
-          name: ${{ github.ref_name == 'bolinha' && 'ZAP GUARD 1.8 (teste da bolinha)' || 'ZAP GUARD - APK mais recente' }}
+          name: ${{ github.ref_name == 'bolinha' && 'ZAP GUARD 1.9 (teste da bolinha)' || 'ZAP GUARD - APK mais recente' }}
           files: ZAP-GUARD.apk

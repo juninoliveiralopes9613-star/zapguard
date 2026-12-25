@@ -23,7 +23,7 @@ object Prefs {
     fun speaker(c: Context) = p(c).getBoolean("speaker", false)
     fun setSpeaker(c: Context, v: Boolean) = p(c).edit().putBoolean("speaker", v).apply()
 
-    // bolinha que grava a tela pelo gravador do Samsung
+    // bolinha que grava a tela pelo gravador do celular
     fun bolaOn(c: Context) = p(c).getBoolean("bola_on", true)
     fun setBolaOn(c: Context, v: Boolean) = p(c).edit().putBoolean("bola_on", v).apply()
     fun bolaY(c: Context) = p(c).getInt("bola_y", -1)

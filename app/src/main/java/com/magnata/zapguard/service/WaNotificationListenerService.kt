@@ -21,6 +21,39 @@ class WaNotificationListenerService : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var callKey: String? = null
 
+    override fun onListenerConnected() { super.onListenerConnected(); inst = this }
+    override fun onListenerDisconnected() { inst = null; super.onListenerDisconnected() }
+    override fun onDestroy() { inst = null; super.onDestroy() }
+
+    companion object {
+        @Volatile private var inst: WaNotificationListenerService? = null
+
+        /** aviso fixo do gravador de tela do celular, só se ele estiver gravando agora */
+        private fun avisoGravando(): Notification? = try {
+            inst?.activeNotifications?.firstOrNull { s ->
+                s.packageName in GravadorTela.GRAVADORES && s.isOngoing && s.notification.let { n ->
+                    val t = GravadorTela.limpa("${n.extras.getCharSequence(Notification.EXTRA_TITLE)} " +
+                        "${n.extras.getCharSequence(Notification.EXTRA_TEXT)}")
+                    n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) || acaoParar(n) != null ||
+                        listOf("gravando", "em andamento", "recording", "parar", "stop").any { t.contains(it) }
+                }
+            }?.notification
+        } catch (_: Exception) { null }
+
+        private fun acaoParar(n: Notification) = n.actions?.firstOrNull {
+            val t = GravadorTela.limpa(it.title)
+            t.startsWith("parar") || t.startsWith("interromper") || t.startsWith("finalizar") || t.startsWith("stop")
+        }
+
+        fun gravadorRodando() = avisoGravando() != null
+
+        /** aperta o Parar do próprio aviso, quando ele tem esse botão */
+        fun paraGravador(): Boolean = try {
+            val pi = avisoGravando()?.let { acaoParar(it) }?.actionIntent
+            pi?.send(); pi != null
+        } catch (_: Exception) { false }
+    }
+
     private val deletedMarks = listOf(
         "esta mensagem foi apagada", "você apagou esta mensagem",
         "this message was deleted", "you deleted this message"

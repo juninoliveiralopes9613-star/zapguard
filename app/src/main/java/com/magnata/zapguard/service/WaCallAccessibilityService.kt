@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Mostra a bolinha quando o WhatsApp está na tela e, quando ela é tocada, liga e desliga
- * o gravador de tela do Samsung. Dos outros apps só olha o NOME do pacote que está
+ * o gravador de tela do celular. Dos outros apps só olha o NOME do pacote que está
  * aberto, pra saber quando esconder a bolinha: não lê nem guarda nada deles.
  */
 class WaCallAccessibilityService : AccessibilityService() {
@@ -116,12 +116,16 @@ class WaCallAccessibilityService : AccessibilityService() {
     private suspend fun comeca() {
         bola?.muda(Cara.ABRINDO)
         inicioTela = System.currentTimeMillis()
-        if (gravador?.liga() == true) {
+        val g = gravador
+        g?.anotado = null
+        val ok = g?.liga(inicioTela) { avisa("Toca no botão vermelho do gravador que o resto é comigo.") } == true
+        g?.anotado?.let { anota("ligar", it) }
+        if (ok) {
             bola?.muda(Cara.GRAVANDO)
         } else {
-            anota("ligar")
+            if (g?.anotado == null) g?.anota()?.let { anota("ligar", it) }
             bola?.muda(Cara.PRONTA)
-            avisa("Não consegui ligar o gravador do Samsung. Vê se o botão Gravador de tela está no painel de cima.")
+            avisa("Não consegui ligar o gravador. Vê se o botão Gravador de tela está no painel de cima.")
             atualizaBola()
         }
     }
@@ -129,13 +133,13 @@ class WaCallAccessibilityService : AccessibilityService() {
     private suspend fun termina() {
         bola?.muda(Cara.SALVANDO)
         val parou = gravador?.desliga() == true
-        if (!parou) anota("parar")
-        if (!parou) avisa("Toca no quadradinho do gravador do Samsung pra parar. Eu guardo assim que ele terminar.")
+        if (!parou) gravador?.anota()?.let { anota("parar", it) }
+        if (!parou) avisa("Toca no quadradinho do gravador pra parar. Eu guardo assim que ele terminar.")
         val fim = importa(inicioTela, if (parou) 40 else 180,
             ImportaTela.Modo.VIDEO)
         avisa(when (fim) {
             ImportaTela.Fim.SALVOU -> "Pronto, tá na aba Chamadas"
-            ImportaTela.Fim.SEM_SOM -> "Saiu sem som. No gravador do Samsung, escolhe Sons de mídia e microfone."
+            ImportaTela.Fim.SEM_SOM -> "Saiu sem som. Nos ajustes do gravador de tela, muda a Fonte de som."
             ImportaTela.Fim.SEM_PERMISSAO -> "Falta liberar o acesso aos arquivos no ZAP GUARD."
             ImportaTela.Fim.NADA -> "Não achei a gravação. Confere na Galeria, em Gravações de tela."
         })
@@ -152,8 +156,7 @@ class WaCallAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun anota(onde: String) {
-        val t = gravador?.anota() ?: return
+    private fun anota(onde: String, t: String) {
         try {
             val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
                 android.os.Environment.DIRECTORY_DOCUMENTS), "ZapGuard")

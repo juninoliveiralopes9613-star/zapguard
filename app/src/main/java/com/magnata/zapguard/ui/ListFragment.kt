@@ -132,11 +132,11 @@ class ListFragment : Fragment() {
         toggleEmpty(files.isEmpty())
     }
 
-    // ponte: gravações do gravador de chamadas nativo do Samsung
+    // ponte: gravações do gravador de chamadas nativo do celular
     private fun gravacoesNativas(): List<File> {
         val root = Environment.getExternalStorageDirectory()
         val cands = listOf(
-            "Recordings/Call", "Recordings/call", "Call", "Sounds/Call",
+            "MIUI/sound_recorder/call_rec", "Recordings/Call", "Recordings/call", "Call", "Sounds/Call",
             "Recordings", "Sounds"
         )
         val exts = setOf("m4a", "amr", "3ga", "mp3", "wav", "awb", "aac")
@@ -163,7 +163,7 @@ class ListFragment : Fragment() {
         b.list.visibility = if (empty) View.GONE else View.VISIBLE
         if (empty) b.empty.text = when {
             kind == KIND_REC && recWhats -> "Nenhuma chamada de WhatsApp gravada ainda.\nAbre o WhatsApp e toca na bolinha preta pra começar."
-            kind == KIND_REC -> "Nenhuma gravação de chamada normal encontrada.\nLiga o gravador de chamadas no app Telefone do Samsung (Telefone → ⋮ → Ajustes → Gravar chamadas)."
+            kind == KIND_REC -> "Nenhuma gravação de chamada normal encontrada.\nLiga a gravação nos ajustes do app Telefone, se o teu celular tiver essa opção."
             kind == KIND_AUDIO -> "Nenhum áudio salvo ainda.\nAbre o app com os áudios no WhatsApp ou usa 'Salvar agora' nos Ajustes."
             else -> "Nenhuma mensagem guardada ainda."
         }

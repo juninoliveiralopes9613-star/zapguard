@@ -29,7 +29,7 @@ class ConfigFragment : Fragment() {
             startActivity(Intent(ctx, SenhaActivity::class.java).putExtra(SenhaActivity.TROCAR, true))
         }
         b.swBola.isChecked = Prefs.bolaOn(ctx)
-        // com a bolinha ligada, o microfone fica livre pro gravador do Samsung
+        // com a bolinha ligada, o microfone fica livre pro gravador do celular
         fun ajusta(bola: Boolean) { b.swRec.isEnabled = !bola; b.swSpeaker.isEnabled = !bola }
         ajusta(Prefs.bolaOn(ctx))
         b.swBola.setOnCheckedChangeListener { _, v -> Prefs.setBolaOn(ctx, v); ajusta(v) }

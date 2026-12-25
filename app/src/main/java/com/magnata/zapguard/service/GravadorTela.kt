@@ -4,69 +4,85 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
+import com.magnata.zapguard.util.ImportaTela
 import com.magnata.zapguard.util.Wa
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.text.Normalizer
 
 /**
- * Liga e desliga o gravador de tela DO PRÓPRIO SAMSUNG.
+ * Liga e desliga o gravador de tela QUE JÁ VEM no celular (Xiaomi/Redmi/POCO e Samsung).
  * App instalado por fora não pode pegar a voz que chega na chamada (o Android entrega
- * silêncio), mesmo compartilhando a tela. O gravador do sistema pode. Por isso o app
- * só aperta os botões dele.
+ * silêncio), mesmo compartilhando a tela. Por isso o app só aperta os botões do gravador.
  *
  * Nunca toca em nada das janelas do WhatsApp: um "Encerrar" ali desligaria a chamada.
  */
 class GravadorTela(private val svc: AccessibilityService) {
 
-    /** true = o gravador está rodando (achou o botão de parar dele). */
-    suspend fun liga(): Boolean {
-        if (acha(::ehParar) != null) return true
-        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-        delay(500)
-        if (!tocaNoAtalho()) { fechaPainel(); return false }
-        // popup "Iniciar gravação" (em alguns aparelhos começa direto)
-        for (i in 0 until 24) {
-            if (acha(::ehParar) != null) return true
-            val ini = acha(::ehIniciar)
-            if (ini != null) { toca(ini); break }
-            delay(250)
+    /** true = está gravando de verdade. [ajuda] é chamada se a pessoa precisar tocar no vermelho. */
+    suspend fun liga(desde: Long, ajuda: () -> Unit): Boolean {
+        if (rodando(desde)) return true
+        if (acha(::ehIniciar) == null) {
+            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+            delay(700)
+            if (!tocaNoAtalho()) { fechaPainel(); return false }
+            delay(700)
         }
-        // contagem de 3 segundos
-        for (i in 0 until 32) {
-            if (acha(::ehParar) != null) return true
+        var tocou = false; var avisou = false
+        for (i in 0 until 100) {                         // até 25 segundos
+            if (rodando(desde)) return true
+            if (!tocou) {
+                val ini = acha(::ehIniciar) ?: if (i >= 6) botaoVermelho() else null
+                if (ini != null) tocou = toca(ini)
+            }
+            // já era pra ter passado a contagem de 3 segundos
+            if (i == 30 && !avisou) { avisou = true; anotado = anota(); ajuda() }
             delay(250)
         }
         return false
     }
 
-    /** true = conseguiu apertar o parar. */
+    /** o que tinha na tela quando não deu certo sozinho */
+    var anotado: String? = null
+
+    /** true = conseguiu mandar parar. */
     suspend fun desliga(): Boolean {
+        if (WaNotificationListenerService.paraGravador()) return true
         for (i in 0 until 4) {
-            acha(::ehParar)?.let { if (toca(it)) return true }
+            (acha(::ehParar) ?: botaoFlutuante())?.let { if (toca(it)) return true }
             delay(200)
         }
-        // plano B: o mesmo atalho do painel também para a gravação
         svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-        delay(600)
+        delay(700)
         acha(::ehParar)?.let { if (toca(it)) { fechaPainel(); return true } }
         val ok = tocaNoAtalho()
         if (!ok) fechaPainel()
         return ok
     }
 
+    private suspend fun rodando(desde: Long): Boolean =
+        acha(::ehParar) != null || WaNotificationListenerService.gravadorRodando() ||
+            withContext(Dispatchers.IO) { ImportaTela.temVideoNovo(desde) }
+
     /**
-     * Quando não acha um botão, anota os nomes que o gravador usa nesse aparelho.
-     * Do painel do Android só entram textos que falam de gravar ou de tela, pra não
-     * pegar notificação de ninguém.
+     * Anota os nomes que o gravador usa nesse aparelho. Do painel do Android só entram
+     * textos que falam de gravar ou de tela, pra não pegar notificação de ninguém.
      */
     fun anota(): String {
-        val out = StringBuilder("ZAP GUARD ${android.os.Build.MODEL} Android ${android.os.Build.VERSION.RELEASE}\n")
+        val out = StringBuilder("ZAP GUARD ${Build.MANUFACTURER} ${Build.MODEL} Android ${Build.VERSION.RELEASE}\n")
+        val vistos = HashSet<String>()
         acha { p, t, n ->
-            if (t.isNotEmpty() && t.length < 60 && (p == CAPTURA || t.contains("grava") ||
-                    t.contains("record") || t.contains("tela") || t.contains("screen")))
-                out.append(p.substringAfterLast('.')).append(" | ").append(t)
-                    .append(if (n.isClickable) " | clica" else "").append('\n')
+            val fala = t.length < 60 && (t.contains("grava") || t.contains("record") ||
+                t.contains("tela") || t.contains("screen"))
+            if (p in GRAVADORES || fala) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                val l = "${p.substringAfterLast('.')} | ${t.take(60)} | ${n.viewIdResourceName ?: ""} | " +
+                    "${n.className} | ${r.toShortString()}${if (n.isClickable) " | clica" else ""}\n"
+                if (vistos.add(l)) out.append(l)
+            }
             false
         }
         return out.toString()
@@ -78,7 +94,7 @@ class GravadorTela(private val svc: AccessibilityService) {
                 acha(::ehAtalho)?.let { if (toca(it)) return true }
                 delay(200)
             }
-            val rola = acha { p, _, n -> p == SYSUI && n.isScrollable } ?: return false
+            val rola = acha { p, _, n -> p in PAINEIS && n.isScrollable } ?: return false
             if (!rola.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return false
             delay(500)
         }
@@ -87,7 +103,7 @@ class GravadorTela(private val svc: AccessibilityService) {
 
     private suspend fun fechaPainel() {
         svc.performGlobalAction(
-            if (android.os.Build.VERSION.SDK_INT >= 31)
+            if (Build.VERSION.SDK_INT >= 31)
                 AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
             else AccessibilityService.GLOBAL_ACTION_BACK
         )
@@ -95,20 +111,50 @@ class GravadorTela(private val svc: AccessibilityService) {
     }
 
     // ---- reconhecer os botões ----
-    private fun ehAtalho(p: String, t: String, n: AccessibilityNodeInfo) = p == SYSUI && (
-        t.startsWith("gravador de tela") || t.startsWith("gravar tela") ||
+    private fun ehAtalho(p: String, t: String, n: AccessibilityNodeInfo) = p in PAINEIS && (
+        t.startsWith("gravador de tela") || t.startsWith("gravar tela") || t.startsWith("gravar a tela") ||
             t.startsWith("gravacao de tela") || t.startsWith("gravador de ecra") ||
             t.startsWith("screen record") || t.startsWith("record screen"))
 
-    private fun ehIniciar(p: String, t: String, n: AccessibilityNodeInfo) =
-        t.startsWith("iniciar grava") || t.startsWith("comecar grava") ||
-            t.startsWith("start record") || (p == CAPTURA && (t == "iniciar" || t == "start"))
+    private fun ehIniciar(p: String, t: String, n: AccessibilityNodeInfo): Boolean {
+        if (t.startsWith("iniciar grava") || t.startsWith("comecar grava") || t.startsWith("start record")) return true
+        if (p !in GRAVADORES) return false
+        if (t == "iniciar" || t == "comecar" || t == "gravar" || t == "start" || t == "record") return true
+        val id = idDe(n)
+        return n.isClickable && id.contains("start") && !id.contains("setting")
+    }
 
     private fun ehParar(p: String, t: String, n: AccessibilityNodeInfo): Boolean {
         val verbo = t.startsWith("parar") || t.startsWith("interromper") ||
             t.startsWith("finalizar") || t.startsWith("stop")
-        return verbo && (p == CAPTURA || t.contains("gravacao") || t.contains("record"))
+        if (verbo && (p in GRAVADORES || t.contains("gravacao") || t.contains("record"))) return true
+        return p in GRAVADORES && n.isClickable && idDe(n).contains("stop")
     }
+
+    private fun idDe(n: AccessibilityNodeInfo) = n.viewIdResourceName?.substringAfter('/')?.lowercase() ?: ""
+
+    /** Botões da barrinha flutuante do gravador, da esquerda pra direita, sem fechar nem ajustes. */
+    private fun daBarrinha(): List<AccessibilityNodeInfo> {
+        val tela = svc.resources.displayMetrics
+        val out = ArrayList<Pair<Int, AccessibilityNodeInfo>>()
+        acha { p, t, n ->
+            if (p in GRAVADORES && n.isClickable) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                val nome = "$t ${idDe(n)}"
+                val pequeno = r.width() in 1..tela.widthPixels / 2 && r.height() in 1..tela.heightPixels / 6
+                val outro = listOf("close", "exit", "fechar", "sair", "setting", "ajuste", "config",
+                    "list", "album", "galeria", "home", "inicio").any { nome.contains(it) }
+                if (pequeno && !outro && out.none { it.second == n }) out.add((r.left + r.top) to n)
+            }
+            false
+        }
+        return out.sortedBy { it.first }.map { it.second }
+    }
+
+    private fun botaoVermelho() = daBarrinha().firstOrNull()
+
+    /** gravando, a Xiaomi deixa só uma pílula com o tempo: tocar nela para */
+    private fun botaoFlutuante() = daBarrinha().singleOrNull()
 
     // ---- procurar e tocar ----
     private fun acha(serve: (String, String, AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
@@ -116,7 +162,7 @@ class GravadorTela(private val svc: AccessibilityService) {
         for (j in janelas) {
             val raiz = j.root ?: continue
             val pkg = raiz.packageName?.toString() ?: continue
-            if (Wa.isWa(pkg) || (pkg != SYSUI && pkg != CAPTURA)) continue
+            if (Wa.isWa(pkg) || (pkg !in PAINEIS && pkg !in GRAVADORES)) continue
             val fila = ArrayDeque<AccessibilityNodeInfo>()
             fila.add(raiz)
             var vistos = 0
@@ -146,12 +192,12 @@ class GravadorTela(private val svc: AccessibilityService) {
                 .addStroke(GestureDescription.StrokeDescription(c, 0, 60)).build(), null, null)
     }
 
-    private fun limpa(s: CharSequence?): String =
-        if (s.isNullOrBlank()) "" else Normalizer.normalize(s, Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "").lowercase().trim()
-
     companion object {
-        private const val SYSUI = "com.android.systemui"
-        private const val CAPTURA = "com.samsung.android.app.smartcapture"
+        private val PAINEIS = setOf("com.android.systemui", "miui.systemui.plugin")
+        val GRAVADORES = setOf("com.miui.screenrecorder", "com.samsung.android.app.smartcapture")
+
+        fun limpa(s: CharSequence?): String =
+            if (s.isNullOrBlank()) "" else Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "").lowercase().trim()
     }
 }
